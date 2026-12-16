@@ -21,6 +21,7 @@ const isWin=()=>mode==='classic'&&tick===limit;
 const bestKey=()=>mode==='classic'?'nova-best':'nova-endless';
 function home(nextMode){
  if(state==='playing'||state==='ending')return;
+ $('rank').hidden=true;$('modes').hidden=false;
  state='intro';mode=nextMode;tick=gems=0;paths=[];best=0;
  try{best=Number(localStorage.getItem(bestKey()))||0}catch{}
  for(const key of modes){
@@ -169,7 +170,20 @@ function intro(){
  sprite(ctx,x,py,r,true,.075*Math.sin(now*1.8),now%6>5.4?'grin':'',now)
 }
 function sound(kind){soundtrack.effect(kind)}
+const tiers=[
+ [0,'Bronze','#ffb285'],[10,'Silver','#c9d9ef'],[20,'Gold','#ffdc62'],
+ [30,'Platinum','#60f3df'],[40,'Diamond','#64bcff'],[50,'Master','#d792ff'],
+ [60,'Grandmaster','#ff95ad'],[90,'Legendary','#ff904e'],[120,'Shadow God','#ffe36e']
+];
+function tierIndex(seconds){return tiers.findLastIndex(row=>seconds>=row[0])}
+function updateRank(){
+ const t=tick/rate,i=tierIndex(t),next=tiers[i+1];
+ $('tier').textContent=tiers[i][1];
+ $('rank').style.setProperty('--tier',tiers[i][2]);
+ $('promotion').textContent=next&&!isWin()?clock(next[0]-t)+'s to '+next[1]:'Top rank';
+}
 function hud(){
+ if(state!=='intro')updateRank();
  $('gems').textContent=number(gems);$('best').textContent=clock(best)+'s';
  $('time').textContent=clock(tick/rate);$('elapsed').style.width=((mode==='classic'?tick:tick%limit)/limit*100)+'%';
  $('count').textContent=number(paths.length);
@@ -225,6 +239,7 @@ function running(){
  $('overlay').hidden=true;$('toast').textContent='';clearControls();soundtrack.play()
 }
 function start(){
+ $('rank').hidden=false;$('modes').hidden=true;
  soundtrack.reset();for(const key of modes)$(key).disabled=true;
  paths=[];particles=[];pickups=[];tick=gems=shield=protection=happy=0;
  player={x:.5,y:.5};resetDash(player);resetRisk(player);slowUntil=0;current=[{x:player.x,y:player.y}];for(let i=0;i<4;i++)spawn('gem');
@@ -244,7 +259,7 @@ function pause(){
 function finish(win,age){
  soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
  endMessage=win?'60 seconds survived!':('Your shadow from '+age+' seconds ago caught you.');
- endMessage+=' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
+ endMessage+=' • '+tiers[tierIndex(tick/rate)][1]+' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
  if(challenge&&mode===(params.get('mode')||'classic')&&tick/rate>target)endMessage+=' Challenge beaten!';
  if(tick/rate>best){best=tick/rate;try{localStorage.setItem(bestKey(),String(best))}catch{}}
  burst(player,win?goldColor:ice,62);sound(win?'shield':'hit');hud()
@@ -271,6 +286,7 @@ function step(){
  move(player,vx,vy);
  current.push({x:player.x,y:player.y});tick++;
  if(isWin()){finish(true);return}
+ if(tierIndex(tick/rate)!==tierIndex((tick-1)/rate))notice('Rank up • '+tiers[tierIndex(tick/rate)][1]);
  const phase=tick%cycle;
  if(!phase){
   sound('spawn');paths.push(current);if(paths.length>32)paths.shift();current=[{x:player.x,y:player.y}];

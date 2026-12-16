@@ -1,7 +1,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const ctx=new Proxy({},{get(){return ()=>ctx}});
 const elements={}, listeners={};
-const get=id=>elements[id]??={classList:{toggle(){}},setAttribute(){},style:{},getContext:()=>ctx,getBoundingClientRect:()=>({width:960,height:600}),querySelector:()=>get('label'),addEventListener:(id,fn)=>listeners[id]=fn};
+const get=id=>elements[id]??={classList:{toggle(){}},setAttribute(){},style:{setProperty(){}},getContext:()=>ctx,getBoundingClientRect:()=>({width:960,height:600}),querySelector:()=>get('label'),addEventListener:(id,fn)=>listeners[id]=fn};
 const env={document:{getElementById:get,createElement:get,addEventListener(){}},window:{},devicePixelRatio:1,URL,location:{href:'http://localhost/'},ResizeObserver:class{observe(){}},performance,clearInterval,requestAnimationFrame(){},addEventListener:(id,fn)=>listeners[id]=fn,assert,console};
 vm.runInNewContext(fs.readFileSync('game.js','utf8')+fs.readFileSync('audio.js','utf8')+`
 function steps(n){for(let i=0;i<n&&state==='playing';i++)step()}
@@ -17,4 +17,5 @@ checkRisk(player,0,80);checkRisk(player,0,90);assert.equal(player.calls,1);asser
 console.log('PASS close-call exit and deduplication');
 pause();home('endless');start();protection=10000;steps(6100);assert.equal(state,'playing');assert.equal(paths.length,32);assert.equal(bestKey(),'nova-endless');pause();home('classic');
 console.log('PASS endless survival, path cap, separate best');
+assert.deepEqual([0,9.99,10,25,60,90,120,130].map(tierIndex),[0,0,1,2,6,7,8,8]);console.log('PASS rank thresholds');
 `,env)

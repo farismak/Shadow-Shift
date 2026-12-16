@@ -52,3 +52,7 @@ Run `node test.cjs` for a dependency-free simulation smoke test. The test uses a
 ## Modes
 
 Choose **Classic** for a 60-second run or **Endless** for survival with a separate best time. Endless keeps the latest 32 paths to bound memory. Select Menu while paused or after a run to change modes.
+
+## Survival ranks
+
+The HUD shows your current rank and the gap to the next one. Bronze starts at 0s, Silver at 10s, Gold at 20s, Platinum at 30s, Diamond at 40s, Master at 50s and Grandmaster at 60s. Reach Legendary at 90s and Shadow God at 120s in Endless.
