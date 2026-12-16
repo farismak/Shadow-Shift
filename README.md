@@ -1,2 +1,40 @@
-# Shadow-Shift
-Shadow Shift
+# Shadow Shift
+
+**Survive your own past.** Guide Nova through a neon arena for 60 seconds. Every three seconds, the game turns your last route into a new enemy that retraces it on a loop. Leave yourself room to escape.
+
+## Run locally
+
+Clone the project and serve the directory with any static web server:
+
+```sh
+git clone https://github.com/farismak/Shadow-Shift.git
+cd Shadow-Shift
+python3 -m http.server 4173 --bind 127.0.0.1
+```
+
+Open [the game](http://127.0.0.1:4173/) and choose **Play now**. No npm install, account, build step or external assets required. Stop the server with Ctrl+C.
+
+## Controls
+
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move | Mouse, WASD or arrow keys | Drag anywhere in the arena |
+| Pause / resume | Space or Escape | Pause button / Resume |
+| Sound | M | Speaker button |
+
+## Playing your first round
+
+- Collect gold gems while moving. Standing still leaves a shadow on top of you.
+- A red ring previews each loop's starting point. Faded shadows are harmless for the first half-second.
+- Pick up the green shield that appears every 15 seconds. It absorbs a single collision.
+- After a collision, check the age of the shadow that caught you and retry with a different route.
+
+## Development
+
+The game uses Canvas 2D and a fixed 60 Hz simulation. Paths store normalized coordinates so resizing preserves the layout. Web Audio runs after user interaction. Personal bests and preferences stay in this browser. There is no server-side tracking.
+
+- **index.html** — interface, controls and help
+- **style.css** — responsive layout and overlays
+- **game.js** — rendering, input, simulation and game states
+
+For distribution, serve the static files over HTTPS. Challenge links contain a target time. They work across devices only when the page is hosted at a shared address. A localhost link points back to the recipient's own device.
