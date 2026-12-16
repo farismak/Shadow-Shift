@@ -1,6 +1,6 @@
 # Shadow Shift
 
-**Survive your own past.** Guide Nova through a neon arena for 60 seconds. Every three seconds, the game turns your last route into a new enemy that retraces it on a loop. Leave yourself room to escape.
+**Survive your own past.** A neon browser arcade game for one or two players. Dodge your recorded movements, dash through danger and collect gems to customize Nova. Every three seconds, the game turns your last route into a new enemy that retraces it on a loop. Leave yourself room to escape.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ Open [the game](http://127.0.0.1:4173/) and choose **Play now**. No npm install,
 
 - Earn 50 points per gem or close call. A close call counts only after escaping a dangerous pass. Dashes and shield hits do not count.
 - Collect gold gems while moving. Standing still leaves a shadow on top of you.
-- A red ring previews each loop's starting point. Faded shadows are harmless for the first half-second.
+- A colored ring previews each loop's starting point. Faded shadows are harmless for the first half-second.
 - Dash in your current or last direction to pass through shadows for 0.2 seconds. The ring refills in 5 seconds.
 - Pick up the green shield that appears every 15 seconds. It absorbs a single collision.
 - After a collision, check the age of the shadow that caught you and retry with a different route.
@@ -60,6 +60,17 @@ The HUD shows your current rank and the gap to the next one. Bronze starts at 0s
 ## Gem shop
 
 Select the gold gem counter in the menu, while paused or after a run to buy and equip six cosmetic looks. Each gem goes into the local wallet immediately. The counter shows your wallet in the menu and the current run during play. Storage is per browser and origin, clearing site data resets progress. No real-money purchases.
+
+## Local 2P
+
+Choose **Local 2P** and select **Versus** (last survivor wins) or **Co-op** (both players must survive 60 seconds). A simultaneous defeat in Versus is a draw. No network connection or second account is required.
+
+| Player | Move | Dash | Touch |
+| --- | --- | --- | --- |
+| P1 | WASD | F | Start a drag on the left half |
+| P2 | Arrow keys | Enter or / | Start a drag on the right half |
+
+Each finger keeps control of its player across the arena. Double tap your side to dash. Both players generate shadows that can catch either player. Shields and cooldowns are individual, the gem wallet is shared.
 
 ## Shadow types
 

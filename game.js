@@ -3,22 +3,26 @@ const $ = id => document.getElementById(id);
 const canvas = $('game'), ctx = canvas.getContext('2d');
 const TAU = 2*Math.PI, ice = '#53f9ff', pink = '#ff426b', mint='#55ffc0';
 const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
 const mix=(a,b,f)=>a+(b-a)*f;
 const clock=t=>t.toFixed(2).padStart(5,'0');
 const number=n=>String(n).padStart(2,'0');
 const keys=new Set();
-let W,H,U,bg, state='intro', now=0, previous=0, lag=0, pointer=null, lastTouch=null;
-let player, paths=[], pickups=[], particles=[], gems=0, tick=0, protection=0, shield=0, happy=0;
+let W,H,U,bg, state='intro', now=0, previous=0, lag=0;
+let player,heroes=[],paths=[],pickups=[],particles=[],gems=0,tick=0,resultTitle="";
 let noticeEnd=0, best=0, endMessage='', finishTime=0, lastHit=0;
 const rate=60, cycle=3*rate, limit=60*rate;
 const params=new URL(location.href).searchParams;
 const target=Number(params.get('beat'));
-const modes=['classic','endless'];
+const modes=['classic','endless','local'];
+let matchup='versus';
+const local=()=>mode==='local';
+const timed=()=>mode==='classic'||(local()&&matchup==='coop');
+const partnerSkin=()=>wallet.skin===1?0:1;
 let mode=params.get('mode')==='endless'?'endless':'classic';
 const challenge=target>0&&Number.isFinite(target);
-const isWin=()=>mode==='classic'&&tick===limit;
-const bestKey=()=>mode==='classic'?'nova-best':'nova-endless';
+const isWin=()=>timed()&&tick===limit;
+const bestKey=()=>local()?'nova-'+matchup:mode==='classic'?'nova-best':'nova-endless';
 function home(nextMode){
  if(state==='playing'||state==='ending')return;
  $('rank').hidden=true;$('modes').hidden=false;
@@ -34,10 +38,22 @@ function home(nextMode){
  if(challenge&&mode===(params.get('mode')||'classic'))$('description').textContent='Friend challenge • Beat '+clock(target)+' seconds!';
  $('overlay').className='intro';$('overlay').hidden=false;
  $('menu').hidden=$('share').hidden=true;
+ $('duo').hidden=!local();$('partners').hidden=!local();
+ if(local()){
+  const coop=matchup==='coop';
+  $('heading').innerHTML=coop?'Team <em>up</em>':'Face <em>off</em>';
+  $('description').textContent=coop?'Both players must survive 60 seconds.':'Shared shadows. Last one standing wins.';
+  $('partners').innerHTML=window.matchMedia?.('(pointer: coarse)').matches?'<span>P1 · Drag left side</span><i></i><span>P2 · Drag right side</span>':'<span>P1 · WASD + F</span><i></i><span>P2 · Arrows + Enter</span>';
+  $('goal').textContent=coop?'CO-OP 60s':'VERSUS';
+  $('overlay').className='intro local';
+  $('versus').setAttribute('aria-pressed',String(!coop));
+  $('coop').setAttribute('aria-pressed',String(coop));
+ }
  $('play').querySelector('span').textContent='Play now';hud()
 }
 for(const key of modes)$(key).onclick=()=>home(key);
 $('menu').onclick=()=>home(mode);
+for(const id of ['coop','versus'])$(id).onclick=()=>{matchup=id;home('local')};
 function ellipse(c,x,y,w,h,color){
  c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fillStyle=color;c.fill();
 }
@@ -209,7 +225,7 @@ function intro(){
   sprite(ctx,tx,ty,Math.max(16,units*(i===1?33:29)),false,tilt+Math.sin(now+i)*.07)
  }
  for(const [a,b] of [[.115,.50],[.69,.135],[.775,.565],[.35,.865]]){
-  jewel(W*(slim&&b===.565?.925:a),H*b+Math.sin(2*now+20*a)*5,Math.max(11,18*units))
+  jewel(W*(b===.565&&(slim||local()||W<800)?.925:a),H*b+Math.sin(2*now+20*a)*5,Math.max(11,18*units))
  }
  const py=y+Math.sin(now*2.4)*6*U;
  glow(ctx,x,py,r*3.3,'#00eaff65');
@@ -217,7 +233,10 @@ function intro(){
   const a=i*2.4,d=r*(1.5+.75*Math.sin(i+i*.73)**2);
   star(ctx,x+Math.cos(a)*d,py+Math.sin(a)*d*.68,2+Math.cos(now*3+i)*1.7,ice)
  }
- sprite(ctx,x,py,r,true,.075*Math.sin(now*1.8),now%6>5.4?'grin':'',now)
+ if(local()){
+  sprite(ctx,x-r,py,r*.76,true,.14,'',now);
+  sprite(ctx,x+r,py,r*.76,true,-.14,'grin',now,partnerSkin())
+ }else sprite(ctx,x,py,r,true,.075*Math.sin(now*1.8),now%6>5.4?'grin':'',now)
 }
 function sound(kind){soundtrack.effect(kind)}
 const tiers=[
@@ -236,7 +255,7 @@ function hud(){
  if(state!=='intro')updateRank();
  $('shop').disabled=state==='playing'||state==='ending';
  $('gems').textContent=number(state==='intro'?wallet.gems:gems);$('best').textContent=clock(best)+'s';
- $('time').textContent=clock(tick/rate);$('elapsed').style.width=((mode==='classic'?tick:tick%limit)/limit*100)+'%';
+ $('time').textContent=clock(tick/rate);$('elapsed').style.width=((timed()?tick:tick%limit)/limit*100)+'%';
  $('count').textContent=number(paths.length);
  $('next').textContent=isWin()?'Complete':'Next in '+((cycle-tick%cycle)/rate).toFixed(1)+'s'
 }
@@ -254,12 +273,12 @@ function spawn(type){
  let p;
  for(let i=0;i<80;i++){
   p={x:.1+.8*Math.random(),y:.1+.8*Math.random(),type};
-  if(sep(player,p)>145 && pickups.every(q=>sep(q,p)>105))break;
+  if(heroes.every(h=>sep(h,p)>145) && pickups.every(q=>sep(q,p)>105))break;
  }
  pickups.push(p)
 }
 const dashTicks=12, cooldown=rate*5;
-let lastTap=null;
+
 function resetDash(p){
  p.dx=1;p.dy=0;p.dashUntil=p.readyAt=0;p.dashPending=false;
 }
@@ -284,7 +303,17 @@ function dashRing(p,q){
  stroke(ctx,ready?'#8efaff88':ice,2*U);
  if(tick<p.dashUntil)glow(ctx,q.x,q.y,88*U,'#ffffffaa');
 }
-function clearControls(){keys.clear();pointer=null;lastTouch=null;lastTap=null;if(player)player.dashPending=false}
+function clearControls(){
+ keys.clear();
+ for(const p of heroes){
+  p.pointer=p.touch=p.lastTap=null;p.dashPending=false
+ }
+}
+function createHero(x,id){
+ const p={id,x,y:.5,shield:0,protection:0,happy:0,route:[{x,y:.5}],tail:[]};
+ resetDash(p);resetRisk(p);if(id===2)p.dx=-1;
+ return p
+}
 function running(){
  state='playing';previous=performance.now();lag=0;$('pause').disabled=false;
  $('overlay').hidden=true;$('toast').textContent='';clearControls();soundtrack.play()
@@ -292,28 +321,41 @@ function running(){
 function start(){
  $('rank').hidden=false;$('modes').hidden=true;
  soundtrack.reset();for(const key of modes)$(key).disabled=true;
- paths=[];particles=[];pickups=[];tick=gems=shield=protection=happy=0;
- player={x:.5,y:.5};resetDash(player);resetRisk(player);slowUntil=0;current=[{x:player.x,y:player.y}];for(let i=0;i<4;i++)spawn('gem');
+ $('duo').hidden=true;
+ paths=[];particles=[];pickups=[];tick=gems=slowUntil=0;lastHit=-1;
+ player=createHero(local()?.28:.5,1);heroes=[player];
+ if(local())heroes.push(createHero(.72,2));
+ for(let i=0;i<4;i++)spawn('gem');
  running();hud()
 }
-let current=[];
 function panel(title,desc,cta){
  $('menu').hidden=false;$('overlay').className='';$('overlay').hidden=false;
  $('heading').textContent=title;$('description').textContent=desc;
- $('play').querySelector('span').textContent=cta;$('share').hidden=state!=='done';
+ $('play').querySelector('span').textContent=cta;$('share').hidden=state!=='done'||local();
  $('share').textContent='Challenge a friend ↗';$('toast').textContent='';$('pause').disabled=true;clearControls()
 }
 function pause(){
  if(state!=='playing')return;
  soundtrack.stop();state='paused';$('shop').disabled=false;panel('Paused',clock(tick/rate)+'s survived • '+gems+' gems collected','Resume')
 }
-function finish(win,age,kind){
+function finish(win,hits=[]){
  soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
- endMessage=win?'60 seconds survived!':(kind+' shadow • '+age+'s ago');
- endMessage+=' • '+gems+' gems • '+tiers[tierIndex(tick/rate)][1]+' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
+ const elapsed=clock(tick/rate)+'s';
+ const calls=heroes.reduce((sum,p)=>sum+p.calls,0);
+ if(win){resultTitle=local()?'Team win!':'You survived!';endMessage='60 seconds survived!'}
+ else{
+  lastHit=hits[0].index;
+  const path=paths[lastHit];
+  const age=Math.floor(tick/cycle)*3-path.origin;
+  resultTitle='Caught! '+elapsed;
+  if(local())resultTitle=matchup==='coop'?'Team caught!':hits.length===2?'Draw!':'P'+(3-hits[0].p.id)+' wins!';
+  endMessage=(local()?elapsed+' • ':'')+path.kind+' shadow • '+age+'s ago'
+ }
+ endMessage+=' • '+gems+' gems • '+tiers[tierIndex(tick/rate)][1]+' • '+calls+' close calls • '+(gems+calls)*50+' pts';
  if(challenge&&mode===(params.get('mode')||'classic')&&tick/rate>target)endMessage+=' Challenge beaten!';
  if(tick/rate>best){best=tick/rate;try{localStorage.setItem(bestKey(),String(best))}catch{}}
- burst(player,win?goldColor:ice,62);sound(win?'shield':'hit');hud()
+ for(const p of (win?heroes:hits.map(hit=>hit.p)))burst(p,win?goldColor:ice,62);
+ sound(win?'shield':'hit');hud()
 }
 const goldColor='#ffd34a';
 let slowUntil=0;
@@ -355,44 +397,75 @@ function shadowPath(source,kind){
  }
  path.kind=kind;return path
 }
-function step(){
- const dx=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
- const dy=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
+function advance(p){
+ const arrows=!local()||p.id===2,letters=p.id===1;
+ const held=(arrow,letter)=>Number((arrows&&keys.has('Arrow'+arrow))||(letters&&keys.has('Key'+letter)));
+ const dx=held('Right','D')-held('Left','A'),dy=held('Down','S')-held('Up','W');
  let vx=dx*W,vy=dy*W;
- if(!dx&&!dy&&pointer){vx=(pointer.x-player.x)*W;vy=(pointer.y-player.y)*H}
- move(player,vx,vy);
- current.push({x:player.x,y:player.y});tick++;
+ if(!dx&&!dy&&p.pointer){vx=(p.pointer.x-p.x)*W;vy=(p.pointer.y-p.y)*H}
+ move(p,vx,vy);
+ const sample={x:p.x,y:p.y};
+ p.route.push(sample);p.tail.push(sample);if(p.tail.length>28)p.tail.shift()
+}
+function checkHits(p,phase){
+ if(phase<30||tick<p.protection||tick<=p.dashUntil){p.close.clear();return null}
+ for(let i=0;i<paths.length;i++){
+  const d=sep(paths[i][phase],p);
+  checkRisk(p,i,d);
+  if(d>37)continue;
+  if(p.shield){
+   p.shield=0;p.protection=tick+rate;burst(p,mint);sound('shield');notice('Shield broken!',.8);return null
+  }
+  return {p,index:i}
+ }
+ return null
+}
+function step(){
+ heroes.forEach(advance);tick++;
  if(isWin()){finish(true);return}
  if(tierIndex(tick/rate)!==tierIndex((tick-1)/rate))notice('Rank up • '+tiers[tierIndex(tick/rate)][1]);
  const phase=tick%cycle;
  if(!phase){
   const kind=variantAt(tick/rate);
-  sound('spawn');paths.push(shadowPath(current,kind));if(paths.length>32)paths.shift();current=[{x:player.x,y:player.y}];
+  sound('spawn');
+  for(const p of heroes){
+   const path=shadowPath(p.route,kind);path.origin=tick/rate-3;
+   paths.push(path);p.route=[{x:p.x,y:p.y}]
+  }
+  if(paths.length>32)paths.splice(0,heroes.length);
   if(tick%(15*rate)===0){
    pickups=pickups.filter(p=>p.type!=='shield');spawn('shield');notice('Shield available!')
   }else if(paths.length===1)notice('Your first shadow!',1);
   if(kind!=='Classic')notice(kind+' shadow'+(tick%(15*rate)===0?' + shield!':'!'))
  }
  for(let i=pickups.length-1;i>=0;i--){
-  const q=pickups[i];if(sep(q,player)>36)continue;
-  pickups.splice(i,1);happy=tick+26;sound(q.type);
+  const q=pickups[i];
+  const collector=heroes.reduce((a,b)=>sep(q,a)<=sep(q,b)?a:b);
+  if(sep(q,collector)>36)continue;
+  pickups.splice(i,1);collector.happy=tick+26;sound(q.type);
   if(q.type==='gem'){gems++;wallet.gems++;saveWallet();spawn('gem');burst(q,goldColor)}
-  else{shield=1;notice('Shield active');burst(q,mint)}
+  else{collector.shield=1;notice('Shield active');burst(q,mint)}
  }
- // All paths use the same fixed 60 Hz clock. Never collide across a loop reset.
- if(phase<30||tick<protection||tick<=player.dashUntil)player.close.clear();
- else{
-  for(let i=0;i<paths.length;i++){
-   const d=sep(paths[i][phase],player);
-   checkRisk(player,i,d);
-   if(d>37)continue;
-   if(shield){
-    shield=0;protection=tick+rate;burst(player,mint);sound('shield');notice('Shield broken!',.8);break
-   }
-   lastHit=i;finish(false,(paths.length-i)*3,paths[i].kind);return
-  }
- }
+ // Resolve both players on the same tick so simultaneous hits are a draw.
+ const hits=heroes.map(p=>checkHits(p,phase)).filter(Boolean);
+ if(hits.length){finish(false,hits);return}
  hud()
+}
+function drawHero(p,phase){
+ const q=screenPoint(p),skin=p.id===1?wallet.skin:partnerSkin();
+ const near=paths.some(path=>sep(path[phase],p)<125);
+ trail(p.tail.map(screenPoint),true);glow(ctx,q.x,q.y,85*U,skins[skin][2]+'77');
+ const tilt=clamp((p.x-(p.tail[0]?.x??p.x))*1.8,-.2,.2);
+ sprite(ctx,q.x,q.y,25*U,true,tilt,tick<p.happy?'grin':near?'fear':'',tick/rate,skin);
+ if(now<slowUntil)ring(ctx,q.x,q.y,(50+(slowUntil-now)*190)*U,"#ffedac88",2);
+ dashRing(p,q);
+ if(p.shield||p.protection>tick){
+  ellipse(ctx,q.x,q.y,42*U,42*U,'#4bffbb26');ring(ctx,q.x,q.y,42*U,mint,2.4)
+ }
+ if(local()){
+  ctx.fillStyle=skins[skin][2];ctx.textAlign='center';ctx.font='bold '+Math.max(12,15*U)+'px sans-serif';
+  ctx.fillText('P'+p.id,q.x,q.y<60*U?q.y+46*U:q.y-44*U)
+ }
 }
 function draw(){
  ctx.drawImage(bg,0,0,W,H);
@@ -406,10 +479,10 @@ function draw(){
    poly(ctx,[-14,-10,0,-16,14,-10,12,7,0,18,-12,7],mint);ctx.restore()
   }
  }
- let near=false;
+
  for(let i=0;i<paths.length;i++){
   const path=paths[i],q=screenPoint(path[phase]);
-  if(sep(path[phase],player)<125)near=true;
+
   const {kind}=path,{color,filter}=variants[kind];
   ctx.save();
   if(phase<30)ctx.globalAlpha=.4;
@@ -427,26 +500,15 @@ function draw(){
   ctx.restore();
   if(state==='ending'&&i===lastHit)ring(ctx,q.x,q.y,35*U,pink,2)
  }
- if(phase>132){
-  for(const path of [...paths,current]){
+ if(phase>132&&!isWin()){
+  for(const path of [...paths,...heroes.map(p=>p.route)]){
    const kind=path.kind||variantAt((tick-phase+cycle)/rate);
-   const q=screenPoint(path===current&&kind==='Reverse'?player:path[0]);
+   const q=screenPoint(!path.kind&&kind==='Reverse'?path.at(-1):path[0]);
    ring(ctx,q.x,q.y,(19+(180-phase)*.42)*U,variants[kind].color,2);
    ellipse(ctx,q.x,q.y,4*U,4*U,pink)
   }
  }
- if(state==='playing'||state==='paused'){
-  const q=screenPoint(player);
-  const samples=current.length<28&&paths.length?paths.at(-1).slice(current.length-29,-1).concat(current):current.slice(-28);
-  trail(samples.map(screenPoint),true);glow(ctx,q.x,q.y,85*U,'#00f5ff77');
-  const tilt=clamp((player.x-samples[0].x)*1.8,-.2,.2);
-  sprite(ctx,q.x,q.y,25*U,true,tilt,tick<happy?'grin':near?'fear':'',tick/rate);
-  if(now<slowUntil)ring(ctx,q.x,q.y,(50+(slowUntil-now)*190)*U,"#ffedac88",2);
-  dashRing(player,q);
-  if(shield||protection>tick){
-   ellipse(ctx,q.x,q.y,42*U,42*U,'#4bffbb26');ring(ctx,q.x,q.y,42*U,mint,2.4)
-  }
- }
+ if(state==='playing'||state==='paused')heroes.forEach(p=>drawHero(p,phase));
  particles=particles.filter(p=>now-p.start<.58);
  for(const p of particles){
   const t=now-p.start;star(ctx,p.x+p.vx*t,p.y+p.vy*t,5*U*(1-t/.58),p.color)
@@ -460,7 +522,7 @@ function frame(ms){
  }
  previous=ms;
  if(state==='ending'&&now-finishTime>.58){
-  state='done';$('shop').disabled=false;panel(isWin()?'You survived!':'Caught! '+clock(tick/rate)+'s',endMessage,'Play again')
+  state='done';$('shop').disabled=false;panel(resultTitle,endMessage,'Play again')
  }
  if(now>=noticeEnd&&$('toast').textContent)$('toast').textContent='';
  draw();requestAnimationFrame(frame)
@@ -480,10 +542,13 @@ $('share').onclick=async()=>{
 addEventListener('keydown',e=>{
  if($('rules').open||$('store').open||e.ctrlKey||e.metaKey||e.altKey)return;
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(e.code)){
-  e.preventDefault();if(state==='intro')start();keys.add(e.code);pointer=null
+  e.preventDefault();if(state==='intro')start();keys.add(e.code);if(player)player.pointer=null
  }
- if(e.repeat)return;
- if(state==='playing'&&e.code.startsWith('Shift'))player.dashPending=true;
+ if(e.repeat){if(e.code==='Space'||(local()&&e.code==='Enter'))e.preventDefault();return}
+ if(state==='playing'){
+  if((!local()&&e.code.startsWith('Shift'))||(local()&&e.code==='KeyF'))player.dashPending=true;
+  if(local()&&(e.code==='Slash'||e.code==='Enter'||e.code==='NumpadEnter')){e.preventDefault();heroes[1].dashPending=true}
+ }
  if(e.code==='KeyN')$('music').click();
  if(e.code==='KeyM')$('audio').click();
  if(e.code==='Escape'||e.code==='Space'){
@@ -497,27 +562,28 @@ function point(e){
  const r=canvas.getBoundingClientRect();return {x:clamp((e.clientX-r.left)/W,0,1),y:clamp((e.clientY-r.top)/H,0,1)}
 }
 canvas.addEventListener('pointerdown',e=>{
- if(state!=='playing'||!e.isPrimary)return;
+ if(state!=='playing')return;
+ const q=point(e),p=heroes[local()&&q.x>=.5?1:0];
+ if(e.pointerType==='mouse'){if(!local())player.pointer=q;return}
+ if(p.touch)return;
  canvas.setPointerCapture(e.pointerId);
- if(e.pointerType==='mouse')pointer=point(e);
- else{
-  lastTouch=point(e);pointer={...player};
-  if(lastTap&&e.timeStamp-lastTap.at<310&&sep(lastTouch,lastTap)<95){
-   player.dashPending=true;lastTap=null
-  }else lastTap={...lastTouch,at:e.timeStamp}
- }
+ p.touch={...q,id:e.pointerId};p.pointer={x:p.x,y:p.y};
+ if(p.lastTap&&e.timeStamp-p.lastTap.at<310&&sep(q,p.lastTap)<95){
+  p.dashPending=true;p.lastTap=null
+ }else p.lastTap={...q,at:e.timeStamp}
 });
 canvas.addEventListener('pointermove',e=>{
- if(state!=='playing'||!e.isPrimary)return;
+ if(state!=='playing')return;
  const q=point(e);
- if(e.pointerType==='mouse'){pointer=q;return}
- if(lastTouch){
-  pointer??={...player};
-  for(const k of ['x','y'])pointer[k]=clamp(pointer[k]+(q[k]-lastTouch[k])*1.35,0,1);
-  lastTouch=q
- }
+ if(e.pointerType==='mouse'){if(!local())player.pointer=q;return}
+ const p=heroes.find(h=>h.touch?.id===e.pointerId);
+ if(!p)return;
+ p.pointer??={x:p.x,y:p.y};
+ for(const k of ['x','y'])p.pointer[k]=clamp(p.pointer[k]+(q[k]-p.touch[k])*1.35,0,1);
+ p.touch={...q,id:e.pointerId}
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
- if(e.pointerType!=='mouse'&&e.isPrimary){lastTouch=null;pointer=null}
+ const p=heroes.find(h=>h.touch?.id===e.pointerId);
+ if(p){p.touch=null;p.pointer=null}
 });
 home(mode);requestAnimationFrame(frame);

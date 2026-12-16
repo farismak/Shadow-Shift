@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Dodge your past in a neon arcade survival game. Play Classic, Endless or local two-player Versus and Co-op in your browser.">
 <meta name="theme-color" content="#080c21">
 <title>Shadow Shift • Survive your past</title>
 <link rel="stylesheet" href="./style.css">
@@ -12,7 +13,7 @@
 <header>
 <h1><svg viewBox="0 0 46 36" aria-hidden="true"><path fill="#32acfe" d="M0 29 14 5h7L7 29z"/><path fill="#3ef6fb" d="M11 33 29 2h9L20 33zm14-2L38 9h7L32 31z"/></svg>SHADOW<span>SHIFT</span></h1>
 <div id="modes" role="group" aria-label="Game mode">
-<button id="classic">Classic</button><button id="endless">∞ Endless</button>
+<button id="classic">Classic</button><button id="endless">∞ Endless</button><button id="local">Local 2P</button>
 </div>
 <div id="rank" hidden><span id="tier"></span><small id="promotion"></small></div>
 <nav>
@@ -39,6 +40,7 @@
 <div id="panel">
 <h2 id="heading">Survive <em>60s</em></h2>
 <p id="description">Dodge the shadows that copy your moves.</p>
+<div id="duo" hidden><button id="versus">Versus</button><button id="coop">Co-op</button></div>
 <button id="play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4.6c0-2 1.6-2.8 3.3-1.8l12.1 7.3c1.6 1 1.6 2.8 0 3.8L8.3 21.2C6.6 22.2 5 21.4 5 19.4Z"/></svg><span>Play now</span></button>
 <div class="actions"><button id="menu" hidden>Menu</button><button id="share" hidden>Challenge a friend ↗</button></div>
 </div>
@@ -46,6 +48,7 @@
 <div id="toast" role="status"></div>
 </div>
 <footer>
+<div id="partners" hidden><span>P1 · WASD + F</span> <i></i> <span>P2 · Arrows + Enter</span></div>
 <div class="desktop"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Mouse <span>or</span> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>to move</span><i></i><kbd>Shift</kbd> Dash <i></i><kbd>Space</kbd> <span>to pause</span></div>
 <div class="touch">Drag to move · Double tap to dash</div>
 <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.4q-1.5 1-1.5 2M12 16.8v.1"/></svg>How to play</button>
@@ -61,6 +64,7 @@
 <dialog id="rules">
 <h3>How to play</h3>
 <p>Rise from Bronze to Grandmaster at 60s. Reach 90s for Legendary and 120s for Shadow God in Endless.</p>
+<p><b>Local 2P</b> — P1 uses WASD and F, P2 uses the arrow keys and Enter to dash. On touch, start dragging on your own half. Both trails create enemies. Outlast your friend in Versus or survive 60s together in Co-op.</p>
 <p>Guide Nova with your mouse, WASD or arrow keys. On a touch screen, drag anywhere inside the arena.</p>
 <p>Use Shift or double tap to dash through shadows. The ring around Nova refills in 5 seconds.</p>
 <p>Every 3 seconds a new shadow repeats the path you just took. Watch the red spawn rings. A solid shadow ends your run, even if you stand still.</p>

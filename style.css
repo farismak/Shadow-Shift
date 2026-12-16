@@ -134,3 +134,39 @@ nav button{width:33px;height:33px}
 #shopInfo{font-size:13px;min-height:1.5em;margin:10px 0}
 #back{border-radius:13px;background:var(--ice);color:#0b1731;padding:12px;width:100%}
 @media(max-width:680px){#storeLabel{padding:2px 4px;font-size:11px}#shop{gap:3px}}
+
+#duo:not([hidden]){display:flex;justify-content:center;gap:8px;margin:0 auto 3cqh}
+#duo button{border-radius:12px;color:#d7dffa;background:#111939;padding:7px 16px;border:1px solid #536790}
+#duo button[aria-pressed=true]{background:#213e5a;color:var(--ice);border-color:var(--ice)}
+#partners[hidden],#partners:not([hidden]) ~ div{display:none}
+#partners span:first-child{color:var(--ice)}
+#partners span:last-child{color:#ffb5de}
+#overlay.local #panel{top:40%}
+#overlay.local p{margin:1.5cqh auto 2.2cqh;max-width:min(80cqw,420px)}
+#rules{font-size:14px;max-height:90dvh}
+#rules p{line-height:1.4}
+@media(min-width:851px) and (max-width:1030px){#modes button{padding:6px 9px}h1{font-size:27px}}
+@media(max-width:430px){
+ #modes button{padding:6px 1px;white-space:nowrap}
+ #partners{gap:3px}#partners i{margin:0 3px}
+}
+@media(max-height:740px) and (min-width:681px){
+ main{width:min(95vw,1100px);gap:7px;padding:5px 0}
+ #arena{height:min(67dvh,calc(100dvh - 190px))}
+ h1{font-size:25px}#modes button{padding:5px 9px}
+ footer{font-size:12px}footer div{gap:4px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #arena{height:calc(100dvh - 120px)}
+ .local h2{font-size:8cqh}.local #duo button{padding:3px 12px}
+ #overlay.local #panel{top:36%}
+}
+
+@media(max-height:480px){
+ #overlay.local #panel{top:39%}
+ #overlay.local p{font-size:12px;margin:3px auto}
+ #duo:not([hidden]){margin-bottom:7px}
+ #play{min-height:30px;height:12cqh}
+}
+@media(max-width:360px){#partners span{font-size:10px}}
+@media(max-width:850px) and (min-height:561px) and (min-width:681px){#arena{height:calc(100dvh - 260px)}}
