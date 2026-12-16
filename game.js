@@ -10,9 +10,9 @@ const number=n=>String(n).padStart(2,'0');
 const keys=new Set();
 let W,H,U,bg, state='intro', now=0, previous=0, lag=0, pointer=null, lastTouch=null;
 let player, paths=[], pickups=[], particles=[], gems=0, tick=0, protection=0, shield=0, happy=0;
-let noticeEnd=0, best=0, mute=false, audio, endMessage='', finishTime=0, lastHit=0;
+let noticeEnd=0, best=0, endMessage='', finishTime=0, lastHit=0;
 const rate=60, cycle=3*rate, limit=60*rate;
-try{best=Number(localStorage.getItem('nova-best'))||0;mute=localStorage.getItem('nova-mute')==='1'}catch{}
+try{best=Number(localStorage.getItem('nova-best'))||0}catch{}
 const target=Number(new URL(location.href).searchParams.get('beat'));
 const challenge=target>0&&target<=60;
 if(challenge) $('description').textContent='Friend challenge • Beat '+clock(target)+' seconds!';
@@ -149,24 +149,7 @@ function intro(){
  }
  sprite(ctx,x,py,r,true,.075*Math.sin(now*1.8),now%6>5.4?'grin':'',now)
 }
-function sound(kind){
- if(mute||!audio)return;
- // Short filtered noise bursts for pickup, shield and impact effects.
- const duration=kind==='hit'?.32:kind==='shield'?.21:.075;
- const b=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate),data=b.getChannelData(0);
- for(let i=0;i<data.length;i++)data[i]=(Math.random()-.5)*.25*(1-i/data.length)**3;
- const src=audio.createBufferSource(),filter=audio.createBiquadFilter();
- filter.type='bandpass';filter.frequency.value=kind==='hit'?320:kind==='shield'?1400:4200;
- src.buffer=b;src.connect(filter);filter.connect(audio.destination);src.start()
-}
-function wake(){
- if(!mute&&window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}
-}
-function setSound(){
- $('audio').classList.toggle('muted',mute);$('audio').ariaLabel=mute?'Enable sound':'Mute sound'
-}
-setSound();
-$('audio').onclick=()=>{mute=!mute;setSound();try{localStorage.setItem('nova-mute',mute?'1':'0')}catch{}wake();sound('gem')};
+function sound(kind){soundtrack.effect(kind)}
 function hud(){
  $('gems').textContent=number(gems);$('best').textContent=clock(best)+'s';
  $('time').textContent=clock(tick/rate);$('elapsed').style.width=(tick/limit*100)+'%';
@@ -194,9 +177,10 @@ function spawn(type){
 function clearControls(){keys.clear();pointer=null;lastTouch=null}
 function running(){
  state='playing';previous=performance.now();lag=0;$('pause').disabled=false;
- $('overlay').hidden=true;$('toast').textContent='';clearControls();wake()
+ $('overlay').hidden=true;$('toast').textContent='';clearControls();soundtrack.play()
 }
 function start(){
+ soundtrack.reset();
  paths=[];particles=[];pickups=[];tick=gems=shield=protection=happy=0;
  player={x:.5,y:.5};current=[{...player}];for(let i=0;i<4;i++)spawn('gem');
  running();hud()
@@ -210,10 +194,10 @@ function panel(title,desc,cta){
 }
 function pause(){
  if(state!=='playing')return;
- state='paused';panel('Paused',clock(tick/rate)+'s survived • '+gems+' gems collected','Resume')
+ soundtrack.stop();state='paused';panel('Paused',clock(tick/rate)+'s survived • '+gems+' gems collected','Resume')
 }
 function finish(win,age){
- state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
+ soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
  endMessage=win?'60 seconds survived!':('Your shadow from '+age+' seconds ago caught you.');
  if(challenge&&tick/rate>target)endMessage+=' Challenge beaten!';
  if(tick/rate>best){best=tick/rate;try{localStorage.setItem('nova-best',String(best))}catch{}}
@@ -232,7 +216,7 @@ function step(){
  if(tick===limit){finish(true);return}
  const phase=tick%cycle;
  if(!phase){
-  paths.push(current);current=[{...player}];
+  sound('spawn');paths.push(current);current=[{...player}];
   if(tick%(15*rate)===0){
    pickups=pickups.filter(p=>p.type!=='shield');spawn('shield');notice('Shield available!')
   }else if(paths.length===1)notice('Your first shadow!',1)
@@ -329,6 +313,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();if(state==='intro')start();keys.add(e.code);pointer=null
  }
  if(e.repeat)return;
+ if(e.code==='KeyN')$('music').click();
  if(e.code==='KeyM')$('audio').click();
  if(e.code==='Escape'||e.code==='Space'){
   e.preventDefault();

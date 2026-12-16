@@ -20,7 +20,8 @@ Open [the game](http://127.0.0.1:4173/) and choose **Play now**. No npm install,
 | --- | --- | --- |
 | Move | Mouse, WASD or arrow keys | Drag anywhere in the arena |
 | Pause / resume | Space or Escape | Pause button / Resume |
-| Sound | M | Speaker button |
+| Effects | M | Speaker button |
+| Music | N | Note button |
 
 ## Playing your first round
 
@@ -38,3 +39,9 @@ The game uses Canvas 2D and a fixed 60 Hz simulation. Paths store normalized coo
 - **game.js** — rendering, input, simulation and game states
 
 For distribution, serve the static files over HTTPS. Challenge links contain a target time. They work across devices only when the page is hosted at a shared address. A localhost link points back to the recipient's own device.
+
+## Audio and checks
+
+**audio.js** plays a synthesized adaptation of the opening of Edvard Grieg’s *In the Hall of the Mountain King* from [Peer Gynt Suite No. 1, Op. 46, movement IV (1888)](https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard)). It repeats and accelerates with the run. No external recording is used. Music and sound effects have separate mute controls.
+
+Run `node test.cjs` for a dependency-free simulation smoke test. The test uses a mock canvas. Verify rendering, audio and input in a browser too.

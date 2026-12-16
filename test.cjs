@@ -1,0 +1,11 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const ctx=new Proxy({},{get(){return ()=>ctx}});
+const elements={}, listeners={};
+const get=id=>elements[id]??={classList:{toggle(){}},setAttribute(){},style:{},getContext:()=>ctx,getBoundingClientRect:()=>({width:960,height:600}),querySelector:()=>get('label'),addEventListener:(id,fn)=>listeners[id]=fn};
+const env={document:{getElementById:get,createElement:get,addEventListener(){}},window:{},devicePixelRatio:1,URL,location:{href:'http://localhost/'},ResizeObserver:class{observe(){}},performance,clearInterval,requestAnimationFrame(){},addEventListener:(id,fn)=>listeners[id]=fn,assert,console};
+vm.runInNewContext(fs.readFileSync('game.js','utf8')+fs.readFileSync('audio.js','utf8')+`
+function steps(n){for(let i=0;i<n&&state==='playing';i++)step()}
+draw();start();steps(210);assert.equal(state,'ending');assert.equal(tick,210);draw();
+start();keys.add('KeyD');steps(45);const x=player.x;keys.clear();steps(135);assert.equal(paths[0][45].x,x);assert.equal(paths.length,1);pause();steps(60);assert.equal(tick,180);running();shield=1;steps(55);assert.equal(shield,0);assert.equal(state,'playing');draw();
+start();assert.equal(paths.length,0);for(let i=1;i<=20;i++){steps(179);shield=1;protection=tick+190;steps(1);if(i===5)assert(pickups.some(p=>p.type==='shield'))}assert.equal(tick,3600);assert.equal(state,'ending');console.log('PASS replay, collision, shield, reset, pause, pickup spawn, 60s win');
+`,env)

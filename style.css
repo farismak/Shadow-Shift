@@ -86,3 +86,6 @@ nav button{width:33px;height:33px}
 .clock strong{font-size:23px}#arena{height:calc(100dvh - 74px)}
 #play{height:38px;font-size:16px}#panel p{margin:4px auto 10px}
 }
+
+.muted{color:#97a3bc}
+@media(max-width:370px){h1{font-size:19px}nav{gap:4px}nav button{width:31px;height:32px}}
