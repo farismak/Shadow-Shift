@@ -175,9 +175,9 @@ function resize(){
  }
 }
 new ResizeObserver(resize).observe(canvas);resize();
-function trail(arr,hero){
+function trail(arr,hero,kind="Classic"){
  if(arr.length<2)return;
- const c=ctx, rgb=hero?'45,249,255':'255,54,96', n=arr.length-1;
+ const c=ctx, rgb=hero?'45,249,255':({Reverse:'67,138,255',Rush:'255,158,57',Phantom:'193,100,255'})[kind]||'255,54,96', n=arr.length-1;
  // Draw continuous tapered ribbons instead of piling up transparent dots.
  for(const [radius,opacity] of [[17,.12],[9,.22],[3,.54]]){
   for(let i=1;i<=n;i++){
@@ -185,7 +185,7 @@ function trail(arr,hero){
    line(c,a.x,a.y,b.x,b.y,'rgba('+rgb+','+opacity*f+')',Math.max(.5,2*radius*f*U));
   }
  }
- for(let i=2;i<n;i+=5)star(c,arr[i].x+Math.sin(i)*12*U,arr[i].y+Math.cos(i*7)*16*U,3*U,hero?ice:'#ff768d')
+ for(let i=2;i<n;i+=5)star(c,arr[i].x+Math.sin(i)*12*U,arr[i].y+Math.cos(i*7)*16*U,3*U,hero?ice:variants[kind].color)
 }
 function intro(){
  const slim=W<H, x=W/2,y=H*.30;
@@ -307,9 +307,9 @@ function pause(){
  if(state!=='playing')return;
  soundtrack.stop();state='paused';$('shop').disabled=false;panel('Paused',clock(tick/rate)+'s survived • '+gems+' gems collected','Resume')
 }
-function finish(win,age){
+function finish(win,age,kind){
  soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
- endMessage=win?'60 seconds survived!':('Your shadow from '+age+' seconds ago caught you.');
+ endMessage=win?'60 seconds survived!':(kind+' shadow • '+age+'s ago');
  endMessage+=' • '+gems+' gems • '+tiers[tierIndex(tick/rate)][1]+' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
  if(challenge&&mode===(params.get('mode')||'classic')&&tick/rate>target)endMessage+=' Challenge beaten!';
  if(tick/rate>best){best=tick/rate;try{localStorage.setItem(bestKey(),String(best))}catch{}}
@@ -329,6 +329,32 @@ function checkRisk(p,index,d){
  burst(p,'#fff7ac',8);sound('near');
  notice('Close call!  +50 pts',.76)
 }
+// Bake movement changes once, keeping rendering and hit tests on the same samples.
+const variants={
+ Classic:{color:pink,filter:'none'},
+ Reverse:{color:'#659aff',filter:'hue-rotate(230deg)'},
+ Rush:{color:'#ffa039',filter:'hue-rotate(47deg)'},
+ Phantom:{color:'#d98aff',filter:'hue-rotate(290deg)'}
+};
+function variantAt(seconds){
+ if(seconds>=45&&seconds%15===0)return 'Phantom';
+ if(seconds>=30&&seconds%12===6)return 'Rush';
+ if(seconds>=15&&seconds%9===6)return 'Reverse';
+ return 'Classic'
+}
+function shadowPath(source,kind){
+ let path=source.slice();
+ if(kind==='Reverse')path.reverse();
+ if(kind==='Rush'){
+  path=source.map((_,i)=>{
+   // 1.5x through the first half of the cycle, then coast without teleporting.
+   const f=i<=cycle/2?i*1.5:cycle*.5+i*.5;
+   const a=source[Math.floor(f)],b=source[Math.ceil(f)];
+   return {x:mix(a.x,b.x,f%1),y:mix(a.y,b.y,f%1)}
+  })
+ }
+ path.kind=kind;return path
+}
 function step(){
  const dx=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
  const dy=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
@@ -340,10 +366,12 @@ function step(){
  if(tierIndex(tick/rate)!==tierIndex((tick-1)/rate))notice('Rank up • '+tiers[tierIndex(tick/rate)][1]);
  const phase=tick%cycle;
  if(!phase){
-  sound('spawn');paths.push(current);if(paths.length>32)paths.shift();current=[{x:player.x,y:player.y}];
+  const kind=variantAt(tick/rate);
+  sound('spawn');paths.push(shadowPath(current,kind));if(paths.length>32)paths.shift();current=[{x:player.x,y:player.y}];
   if(tick%(15*rate)===0){
    pickups=pickups.filter(p=>p.type!=='shield');spawn('shield');notice('Shield available!')
-  }else if(paths.length===1)notice('Your first shadow!',1)
+  }else if(paths.length===1)notice('Your first shadow!',1);
+  if(kind!=='Classic')notice(kind+' shadow'+(tick%(15*rate)===0?' + shield!':'!'))
  }
  for(let i=pickups.length-1;i>=0;i--){
   const q=pickups[i];if(sep(q,player)>36)continue;
@@ -361,7 +389,7 @@ function step(){
    if(shield){
     shield=0;protection=tick+rate;burst(player,mint);sound('shield');notice('Shield broken!',.8);break
    }
-   lastHit=i;finish(false,(paths.length-i)*3);return
+   lastHit=i;finish(false,(paths.length-i)*3,paths[i].kind);return
   }
  }
  hud()
@@ -382,15 +410,28 @@ function draw(){
  for(let i=0;i<paths.length;i++){
   const path=paths[i],q=screenPoint(path[phase]);
   if(sep(path[phase],player)<125)near=true;
-  ctx.save();if(phase<30)ctx.globalAlpha=.44;
-  trail(path.slice(Math.max(0,phase-28),phase+1).map(screenPoint),false);
-  glow(ctx,q.x,q.y,66*U,'#ff376868');
-  sprite(ctx,q.x,q.y,21*U,false,.12*Math.sin(3*now+i));ctx.restore()
+  const {kind}=path,{color,filter}=variants[kind];
+  ctx.save();
+  if(phase<30)ctx.globalAlpha=.4;
+  trail(path.slice(Math.max(0,phase-28),phase+1).map(screenPoint),false,kind);
+  glow(ctx,q.x,q.y,66*U,color+'55');
+  ctx.save();
+  if(kind==='Phantom')ctx.globalAlpha*=.66+.34*Math.cos(phase*.085);
+  ctx.filter=filter;
+  sprite(ctx,q.x,q.y,21*U,false,.12*Math.sin(3*now+i));ctx.restore();
+  if(kind!=='Classic'){
+   ctx.fillStyle=color;ctx.textAlign='center';ctx.font='bold '+Math.max(12,17*U)+'px sans-serif';
+   ctx.fillText(({Reverse:'↶',Rush:'»',Phantom:'◌'})[kind],q.x,q.y-26*U);
+   if(kind==='Phantom')ring(ctx,q.x,q.y,23*U,color,1.6)
+  }
+  ctx.restore();
   if(state==='ending'&&i===lastHit)ring(ctx,q.x,q.y,35*U,pink,2)
  }
  if(phase>132){
   for(const path of [...paths,current]){
-   const q=screenPoint(path[0]);ring(ctx,q.x,q.y,(19+(180-phase)*.42)*U,'#ff6186bb',2);
+   const kind=path.kind||variantAt((tick-phase+cycle)/rate);
+   const q=screenPoint(path===current&&kind==='Reverse'?player:path[0]);
+   ring(ctx,q.x,q.y,(19+(180-phase)*.42)*U,variants[kind].color,2);
    ellipse(ctx,q.x,q.y,4*U,4*U,pink)
   }
  }

@@ -60,3 +60,7 @@ The HUD shows your current rank and the gap to the next one. Bronze starts at 0s
 ## Gem shop
 
 Select the gold gem counter in the menu, while paused or after a run to buy and equip six cosmetic looks. Each gem goes into the local wallet immediately. The counter shows your wallet in the menu and the current run during play. Storage is per browser and origin, clearing site data resets progress. No real-money purchases.
+
+## Shadow types
+
+Red **Classic** repeats a route exactly. Blue **Reverse** (↶) replays it backwards. Orange **Rush** (») covers 75% of the path in half a cycle. Violet **Phantom** (◌) fades in and out but keeps a visible collision outline. They enter the rotation at 3, 15, 30 and 45 seconds respectively. All loops share the same half-second grace period.

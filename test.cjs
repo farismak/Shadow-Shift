@@ -19,4 +19,8 @@ pause();home('endless');start();protection=10000;steps(6100);assert.equal(state,
 console.log('PASS endless survival, path cap, separate best');
 assert.deepEqual([0,9.99,10,25,60,90,120,130].map(tierIndex),[0,0,1,2,6,7,8,8]);console.log('PASS rank thresholds');
 wallet.gems=14;assert.equal(equip(1),false);wallet.gems++;assert.equal(equip(1),true);assert.equal(wallet.gems,0);equip(0);equip(1);assert.equal(wallet.gems,0);assert.equal(wallet.skin,1);console.log('PASS shop balance and re-equip');
+const path=Array.from({length:181},(_,i)=>({x:i,y:0}));
+assert.equal(shadowPath(path,'Rush')[90].x,135);assert.equal(shadowPath(path,'Reverse')[1].x,179);
+assert.deepEqual([3,15,30,45].map(variantAt),['Classic','Reverse','Rush','Phantom']);
+console.log('PASS shadow variants and replay timing');
 `,env)
