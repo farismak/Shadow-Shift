@@ -54,16 +54,66 @@ function line(c,x,y,x2,y2,color,w){c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);s
 function ring(c,x,y,r,color,w){c.beginPath();c.arc(x,y,r,0,TAU);stroke(c,color,w)}
 function star(c,x,y,r,col){poly(c,[x,y-r,x+r*.23,y-r*.24,x+r,y,x+r*.23,y+r*.24,x,y+r,x-r*.23,y+r*.24,x-r,y,x-r*.23,y-r*.24],col)}
 function shade(c,x,y,r,a,b){const g=c.createLinearGradient(x,y,x,y+r);g.addColorStop(0,a);g.addColorStop(1,b);return g}
-function sprite(c,x,y,size,hero,angle=0,mood='',stamp=0){
+const skins=[
+ ['Nova',0,'#53f9ff','#00cef5','#d8ffff'],
+ ['Mochi',15,'#ff9ed5','#f14da4','#fff0fb'],
+ ['Volt',35,'#b9ff71','#65d342','#f2ffc8'],
+ ['Orbit',60,'#c696ff','#915aff','#eedcff'],
+ ['Ember',100,'#ff956a','#fa5523','#ffeddc'],
+ ['Sol',180,'#ffdc56','#ff9b00','#fff9bf']
+];
+let wallet={gems:0,owned:[0],skin:0};
+try{
+ const saved=JSON.parse(localStorage.getItem('nova-shop'));
+ if(saved&&Number.isSafeInteger(saved.gems)&&saved.gems>=0&&Array.isArray(saved.owned)&&saved.owned.includes(saved.skin)&&skins[saved.skin])wallet=saved
+}catch{}
+function saveWallet(){
+ try{localStorage.setItem('nova-shop',JSON.stringify(wallet));return true}catch{return false}
+}
+function equip(index){
+ const cost=skins[index][1];
+ if(!wallet.owned.includes(index)){
+  if(wallet.gems<cost)return false;
+  wallet.gems-=cost;wallet.owned.push(index)
+ }
+ wallet.skin=index;saveWallet();return true
+}
+function showCatalog(){
+ $('balance').textContent='♦ '+wallet.gems;
+ $('catalog').replaceChildren();
+ skins.forEach(([name,price],i)=>{
+  const card=document.createElement('button'),preview=document.createElement('canvas');
+  preview.width=preview.height=160;
+  sprite(preview.getContext('2d'),80,90,51,true,0,'',0,i);
+  const tag=document.createElement('small');
+  tag.textContent=i===wallet.skin?'Equipped':wallet.owned.includes(i)?'Equip':'♦ '+price;
+  card.setAttribute('aria-pressed',String(i===wallet.skin));
+  card.append(preview,name,tag);
+  card.onclick=()=>{
+   if(!equip(i)){$('shopInfo').textContent='Collect '+(price-wallet.gems)+' more gems to unlock '+name+'.';return}
+   $('shopInfo').textContent=saveWallet()?name+' equipped!':'Storage unavailable. Changes are session only.';
+   sound('gem');showCatalog();hud()
+  };
+  $('catalog').append(card)
+ })
+}
+$('shop').onclick=()=>{if(state==='playing'||state==='ending')return;showCatalog();$('shopInfo').textContent='';$('store').showModal()};
+$('back').onclick=()=>$('store').close();
+function sprite(c,x,y,size,hero,angle=0,mood='',stamp=0,skin=wallet.skin){
  c.save();c.translate(x,y);c.rotate(angle);c.scale(size/32,size/32);
  if(hero){
+  const [, ,ice,base,high]=skins[skin];
   for(const sign of [-1,1]){
    c.save();c.scale(sign,1);
-   line(c,14,-18,23,-42,ice,14);line(c,14,-22,23,-42,'#d7ffff',6);
+   if(skin===1)ellipse(c,21,-27,13,14,ice);
+   else if(skin===2||skin===4)poly(c,[7,-20,30,-40,26,-6],ice);
+   else {line(c,14,-18,23,-42,ice,14);line(c,14,-22,23,-42,high,6)}
+   if(skin===3)ellipse(c,23,-42,8,8,base);
    ellipse(c,29,10+Math.sin(stamp*9)*4,8,10,ice);
-   ellipse(c,12,26,10,8,'#05cdf2');c.restore()
+   ellipse(c,12,26,10,8,base);c.restore()
   }
-  ellipse(c,0,-1,32,30,shade(c,0,-31,60,'#c0ffff','#00e7f9'));
+  ellipse(c,0,-1,32,30,shade(c,0,-31,60,high,base));
+  if(skin===5)poly(c,[-16,-24,-20,-41,-7,-34,0,-49,7,-34,20,-41,16,-24],'#ffb22b');
   ellipse(c,0,0,25,20,'#090e30');
   for(const sign of [-1,1]){
    const ex=sign*11;
@@ -184,7 +234,8 @@ function updateRank(){
 }
 function hud(){
  if(state!=='intro')updateRank();
- $('gems').textContent=number(gems);$('best').textContent=clock(best)+'s';
+ $('shop').disabled=state==='playing'||state==='ending';
+ $('gems').textContent=number(state==='intro'?wallet.gems:gems);$('best').textContent=clock(best)+'s';
  $('time').textContent=clock(tick/rate);$('elapsed').style.width=((mode==='classic'?tick:tick%limit)/limit*100)+'%';
  $('count').textContent=number(paths.length);
  $('next').textContent=isWin()?'Complete':'Next in '+((cycle-tick%cycle)/rate).toFixed(1)+'s'
@@ -254,12 +305,12 @@ function panel(title,desc,cta){
 }
 function pause(){
  if(state!=='playing')return;
- soundtrack.stop();state='paused';panel('Paused',clock(tick/rate)+'s survived • '+gems+' gems collected','Resume')
+ soundtrack.stop();state='paused';$('shop').disabled=false;panel('Paused',clock(tick/rate)+'s survived • '+gems+' gems collected','Resume')
 }
 function finish(win,age){
  soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
  endMessage=win?'60 seconds survived!':('Your shadow from '+age+' seconds ago caught you.');
- endMessage+=' • '+tiers[tierIndex(tick/rate)][1]+' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
+ endMessage+=' • '+gems+' gems • '+tiers[tierIndex(tick/rate)][1]+' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
  if(challenge&&mode===(params.get('mode')||'classic')&&tick/rate>target)endMessage+=' Challenge beaten!';
  if(tick/rate>best){best=tick/rate;try{localStorage.setItem(bestKey(),String(best))}catch{}}
  burst(player,win?goldColor:ice,62);sound(win?'shield':'hit');hud()
@@ -297,7 +348,7 @@ function step(){
  for(let i=pickups.length-1;i>=0;i--){
   const q=pickups[i];if(sep(q,player)>36)continue;
   pickups.splice(i,1);happy=tick+26;sound(q.type);
-  if(q.type==='gem'){gems++;spawn('gem');burst(q,goldColor)}
+  if(q.type==='gem'){gems++;wallet.gems++;saveWallet();spawn('gem');burst(q,goldColor)}
   else{shield=1;notice('Shield active');burst(q,mint)}
  }
  // All paths use the same fixed 60 Hz clock. Never collide across a loop reset.
@@ -368,7 +419,7 @@ function frame(ms){
  }
  previous=ms;
  if(state==='ending'&&now-finishTime>.58){
-  state='done';panel(isWin()?'You survived!':'Caught! '+clock(tick/rate)+'s',endMessage,'Play again')
+  state='done';$('shop').disabled=false;panel(isWin()?'You survived!':'Caught! '+clock(tick/rate)+'s',endMessage,'Play again')
  }
  if(now>=noticeEnd&&$('toast').textContent)$('toast').textContent='';
  draw();requestAnimationFrame(frame)
@@ -386,7 +437,7 @@ $('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('Copy challenge',url.href)}
 };
 addEventListener('keydown',e=>{
- if($('rules').open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if($('rules').open||$('store').open||e.ctrlKey||e.metaKey||e.altKey)return;
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(e.code)){
   e.preventDefault();if(state==='intro')start();keys.add(e.code);pointer=null
  }

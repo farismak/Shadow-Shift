@@ -56,3 +56,7 @@ Choose **Classic** for a 60-second run or **Endless** for survival with a separa
 ## Survival ranks
 
 The HUD shows your current rank and the gap to the next one. Bronze starts at 0s, Silver at 10s, Gold at 20s, Platinum at 30s, Diamond at 40s, Master at 50s and Grandmaster at 60s. Reach Legendary at 90s and Shadow God at 120s in Endless.
+
+## Gem shop
+
+Select the gold gem counter in the menu, while paused or after a run to buy and equip six cosmetic looks. Each gem goes into the local wallet immediately. The counter shows your wallet in the menu and the current run during play. Storage is per browser and origin, clearing site data resets progress. No real-money purchases.

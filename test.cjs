@@ -18,4 +18,5 @@ console.log('PASS close-call exit and deduplication');
 pause();home('endless');start();protection=10000;steps(6100);assert.equal(state,'playing');assert.equal(paths.length,32);assert.equal(bestKey(),'nova-endless');pause();home('classic');
 console.log('PASS endless survival, path cap, separate best');
 assert.deepEqual([0,9.99,10,25,60,90,120,130].map(tierIndex),[0,0,1,2,6,7,8,8]);console.log('PASS rank thresholds');
+wallet.gems=14;assert.equal(equip(1),false);wallet.gems++;assert.equal(equip(1),true);assert.equal(wallet.gems,0);equip(0);equip(1);assert.equal(wallet.gems,0);assert.equal(wallet.skin,1);console.log('PASS shop balance and re-equip');
 `,env)

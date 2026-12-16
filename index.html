@@ -23,8 +23,9 @@
 </header>
 <section class="stats" aria-label="Game stats">
 <div class="loot">
+<button id="shop" title="Skin shop" aria-label="Skin shop">
 <svg class="gem" viewBox="0 0 40 36"><path fill="#ffae25" d="M1 12 10 2H30L39 12 20 35Z"/><path fill="#ffdc55" d="M1 12 10 2H30L39 12Z"/><path fill="#fffbd3" d="M10 2H20L12 12H1Z"/><path fill="#fff28c" d="m12 12 8-10 8 10-8 23Z"/><path fill="white" d="M12 12H28L20 2Z"/></svg>
-<strong id="gems">00</strong>
+<strong id="gems">00</strong><span id="storeLabel">Shop</span></button>
 <div class="best"><small><svg viewBox="0 0 24 24"><path d="M6 4h12v6a6 6 0 1 1-12 0ZM6 6H2q0 7 5 6M18 6h4q0 7-5 6M12 16v4M8 21h8"/></svg>BEST</small><b id="best">00.00s</b></div>
 </div>
 <div class="clock"><small id="goal">SURVIVE 60s</small><strong id="time">00.00</strong></div>
@@ -50,6 +51,13 @@
 <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.4q-1.5 1-1.5 2M12 16.8v.1"/></svg>How to play</button>
 </footer>
 </main>
+<dialog id="store">
+<div class="storeTitle"><h3>Nova skins</h3><strong id="balance"></strong></div>
+<p>Collect gems during runs to unlock new looks. Tap a price to unlock and equip.</p>
+<div id="catalog"></div>
+<p id="shopInfo" role="status"></p>
+<button id="back">Back to game</button>
+</dialog>
 <dialog id="rules">
 <h3>How to play</h3>
 <p>Rise from Bronze to Grandmaster at 60s. Reach 90s for Legendary and 120s for Shadow God in Endless.</p>

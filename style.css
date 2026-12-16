@@ -117,3 +117,20 @@ nav button{width:33px;height:33px}
 @media(max-width:850px) and (min-height:561px){
  #rank:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;order:3;flex-basis:100%;height:37px}
 }
+
+#shop{gap:6px}
+#shop .gem{margin:0}
+#storeLabel{border-radius:7px;background:#ffe66617;color:#ffd561;font-weight:800;font-size:13px;padding:4px 8px}
+#shop:disabled{opacity:1}
+#shop:disabled #storeLabel{display:none}
+#store{width:min(490px,94vw);padding:22px}
+.storeTitle{display:flex;justify-content:space-between;align-items:center}
+#balance{font-size:19px;color:#ffdb72}
+#catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#catalog button{flex-direction:column;background:#1a2647;padding:14px 1px;gap:5px;border:1px solid #6178a451;border-radius:18px}
+#catalog canvas{width:70px;height:70px}
+#catalog button[aria-pressed=true]{border-color:var(--ice);background:#193859}
+#catalog small{color:#ffe082;letter-spacing:0}
+#shopInfo{font-size:13px;min-height:1.5em;margin:10px 0}
+#back{border-radius:13px;background:var(--ice);color:#0b1731;padding:12px;width:100%}
+@media(max-width:680px){#storeLabel{padding:2px 4px;font-size:11px}#shop{gap:3px}}
