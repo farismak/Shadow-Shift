@@ -208,7 +208,7 @@ function running(){
 function start(){
  soundtrack.reset();
  paths=[];particles=[];pickups=[];tick=gems=shield=protection=happy=0;
- player={x:.5,y:.5};resetDash(player);current=[{x:player.x,y:player.y}];for(let i=0;i<4;i++)spawn('gem');
+ player={x:.5,y:.5};resetDash(player);resetRisk(player);slowUntil=0;current=[{x:player.x,y:player.y}];for(let i=0;i<4;i++)spawn('gem');
  running();hud()
 }
 let current=[];
@@ -225,11 +225,25 @@ function pause(){
 function finish(win,age){
  soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
  endMessage=win?'60 seconds survived!':('Your shadow from '+age+' seconds ago caught you.');
+ endMessage+=' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
  if(challenge&&tick/rate>target)endMessage+=' Challenge beaten!';
  if(tick/rate>best){best=tick/rate;try{localStorage.setItem('nova-best',String(best))}catch{}}
  burst(player,win?goldColor:ice,62);sound(win?'shield':'hit');hud()
 }
 const goldColor='#ffd34a';
+let slowUntil=0;
+function resetRisk(p){
+ p.calls=0;p.lastCall=-rate;p.close=new Set()
+}
+function checkRisk(p,index,d){
+ if(d<=37){p.close.delete(index);return}
+ if(d<=57)p.close.add(index);
+ if(d<72||!p.close.delete(index)||tick-p.lastCall<rate*.65)return;
+ p.calls++;p.lastCall=tick;
+ slowUntil=now+.19;
+ burst(p,'#fff7ac',8);sound('near');
+ notice('Close call!  +50 pts',.76)
+}
 function step(){
  const dx=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
  const dy=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
@@ -252,9 +266,12 @@ function step(){
   else{shield=1;notice('Shield active');burst(q,mint)}
  }
  // All paths use the same fixed 60 Hz clock. Never collide across a loop reset.
- if(phase>=30&&tick>=protection&&tick>player.dashUntil){
+ if(phase<30||tick<protection||tick<=player.dashUntil)player.close.clear();
+ else{
   for(let i=0;i<paths.length;i++){
-   if(sep(paths[i][phase],player)>37)continue;
+   const d=sep(paths[i][phase],player);
+   checkRisk(player,i,d);
+   if(d>37)continue;
    if(shield){
     shield=0;protection=tick+rate;burst(player,mint);sound('shield');notice('Shield broken!',.8);break
    }
@@ -297,6 +314,7 @@ function draw(){
   trail(samples.map(screenPoint),true);glow(ctx,q.x,q.y,85*U,'#00f5ff77');
   const tilt=clamp((player.x-samples[0].x)*1.8,-.2,.2);
   sprite(ctx,q.x,q.y,25*U,true,tilt,tick<happy?'grin':near?'fear':'',tick/rate);
+  if(now<slowUntil)ring(ctx,q.x,q.y,(50+(slowUntil-now)*190)*U,"#ffedac88",2);
   dashRing(player,q);
   if(shield||protection>tick){
    ellipse(ctx,q.x,q.y,42*U,42*U,'#4bffbb26');ring(ctx,q.x,q.y,42*U,mint,2.4)
@@ -310,7 +328,7 @@ function draw(){
 function frame(ms){
  now=ms/1000;
  if(state==='playing'){
-  lag+=clamp(ms-previous,0,100);
+  lag+=clamp(ms-previous,0,100)*(now<slowUntil?.48:1);
   while(lag>=1000/rate&&state==='playing'){lag-=1000/rate;step()}
  }
  previous=ms;

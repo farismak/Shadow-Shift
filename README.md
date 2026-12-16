@@ -26,6 +26,7 @@ Open [the game](http://127.0.0.1:4173/) and choose **Play now**. No npm install,
 
 ## Playing your first round
 
+- Earn 50 points per gem or close call. A close call counts only after escaping a dangerous pass. Dashes and shield hits do not count.
 - Collect gold gems while moving. Standing still leaves a shadow on top of you.
 - A red ring previews each loop's starting point. Faded shadows are harmless for the first half-second.
 - Dash in your current or last direction to pass through shadows for 0.2 seconds. The ring refills in 5 seconds.
