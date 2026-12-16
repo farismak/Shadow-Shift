@@ -20,6 +20,7 @@ Open [the game](http://127.0.0.1:4173/) and choose **Play now**. No npm install,
 | --- | --- | --- |
 | Move | Mouse, WASD or arrow keys | Drag anywhere in the arena |
 | Pause / resume | Space or Escape | Pause button / Resume |
+| Dash | Shift | Double tap |
 | Effects | M | Speaker button |
 | Music | N | Note button |
 
@@ -27,6 +28,7 @@ Open [the game](http://127.0.0.1:4173/) and choose **Play now**. No npm install,
 
 - Collect gold gems while moving. Standing still leaves a shadow on top of you.
 - A red ring previews each loop's starting point. Faded shadows are harmless for the first half-second.
+- Dash in your current or last direction to pass through shadows for 0.2 seconds. The ring refills in 5 seconds.
 - Pick up the green shield that appears every 15 seconds. It absorbs a single collision.
 - After a collision, check the age of the shadow that caught you and retry with a different route.
 

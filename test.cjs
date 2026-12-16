@@ -8,4 +8,8 @@ function steps(n){for(let i=0;i<n&&state==='playing';i++)step()}
 draw();start();steps(210);assert.equal(state,'ending');assert.equal(tick,210);draw();
 start();keys.add('KeyD');steps(45);const x=player.x;keys.clear();steps(135);assert.equal(paths[0][45].x,x);assert.equal(paths.length,1);pause();steps(60);assert.equal(tick,180);running();shield=1;steps(55);assert.equal(shield,0);assert.equal(state,'playing');draw();
 start();assert.equal(paths.length,0);for(let i=1;i<=20;i++){steps(179);shield=1;protection=tick+190;steps(1);if(i===5)assert(pickups.some(p=>p.type==='shield'))}assert.equal(tick,3600);assert.equal(state,'ending');console.log('PASS replay, collision, shield, reset, pause, pickup spawn, 60s win');
+start();steps(209);player.dashPending=true;steps(1);
+assert.equal(state,'playing');assert.equal(player.readyAt,509);
+player.dashPending=true;steps(2);assert.equal(player.readyAt,509);
+start();assert.equal(player.readyAt,0);console.log('PASS dash protection and cooldown');
 `,env)

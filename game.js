@@ -174,7 +174,33 @@ function spawn(type){
  }
  pickups.push(p)
 }
-function clearControls(){keys.clear();pointer=null;lastTouch=null}
+const dashTicks=12, cooldown=rate*5;
+let lastTap=null;
+function resetDash(p){
+ p.dx=1;p.dy=0;p.dashUntil=p.readyAt=0;p.dashPending=false;
+}
+function move(p,vx,vy){
+ const length=Math.hypot(vx,vy);
+ if(tick>=p.dashUntil&&length>0){p.dx=vx/length;p.dy=vy/length}
+ if(p.dashPending&&tick>=p.readyAt){
+  p.readyAt=tick+cooldown;p.dashUntil=tick+dashTicks;
+  sound('dash');burst(p,ice,9)
+ }
+ p.dashPending=false;
+ const distance=tick<p.dashUntil?15*U:Math.min(485*U/rate,length);
+ if(length||tick<p.dashUntil){
+  p.x=clamp(p.x+p.dx*distance/W,27*U/W,1-27*U/W);
+  p.y=clamp(p.y+p.dy*distance/H,34*U/H,1-27*U/H);
+ }
+}
+function dashRing(p,q){
+ const ready=tick>=p.readyAt;
+ ctx.beginPath();
+ ctx.arc(q.x,q.y,36*U,-Math.PI/2,-Math.PI/2+TAU*(ready?1:1-(p.readyAt-tick)/cooldown));
+ stroke(ctx,ready?'#8efaff88':ice,2*U);
+ if(tick<p.dashUntil)glow(ctx,q.x,q.y,88*U,'#ffffffaa');
+}
+function clearControls(){keys.clear();pointer=null;lastTouch=null;lastTap=null;if(player)player.dashPending=false}
 function running(){
  state='playing';previous=performance.now();lag=0;$('pause').disabled=false;
  $('overlay').hidden=true;$('toast').textContent='';clearControls();soundtrack.play()
@@ -182,7 +208,7 @@ function running(){
 function start(){
  soundtrack.reset();
  paths=[];particles=[];pickups=[];tick=gems=shield=protection=happy=0;
- player={x:.5,y:.5};current=[{...player}];for(let i=0;i<4;i++)spawn('gem');
+ player={x:.5,y:.5};resetDash(player);current=[{x:player.x,y:player.y}];for(let i=0;i<4;i++)spawn('gem');
  running();hud()
 }
 let current=[];
@@ -209,14 +235,12 @@ function step(){
  const dy=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
  let vx=dx*W,vy=dy*W;
  if(!dx&&!dy&&pointer){vx=(pointer.x-player.x)*W;vy=(pointer.y-player.y)*H}
- const scale=Math.min(1,485*U/rate/(Math.hypot(vx,vy)||1));
- player.x=clamp(player.x+vx*scale/W,27*U/W,1-27*U/W);
- player.y=clamp(player.y+vy*scale/H,34*U/H,1-27*U/H);
- current.push({...player});tick++;
+ move(player,vx,vy);
+ current.push({x:player.x,y:player.y});tick++;
  if(tick===limit){finish(true);return}
  const phase=tick%cycle;
  if(!phase){
-  sound('spawn');paths.push(current);current=[{...player}];
+  sound('spawn');paths.push(current);current=[{x:player.x,y:player.y}];
   if(tick%(15*rate)===0){
    pickups=pickups.filter(p=>p.type!=='shield');spawn('shield');notice('Shield available!')
   }else if(paths.length===1)notice('Your first shadow!',1)
@@ -228,7 +252,7 @@ function step(){
   else{shield=1;notice('Shield active');burst(q,mint)}
  }
  // All paths use the same fixed 60 Hz clock. Never collide across a loop reset.
- if(phase>=30&&tick>=protection){
+ if(phase>=30&&tick>=protection&&tick>player.dashUntil){
   for(let i=0;i<paths.length;i++){
    if(sep(paths[i][phase],player)>37)continue;
    if(shield){
@@ -273,6 +297,7 @@ function draw(){
   trail(samples.map(screenPoint),true);glow(ctx,q.x,q.y,85*U,'#00f5ff77');
   const tilt=clamp((player.x-samples[0].x)*1.8,-.2,.2);
   sprite(ctx,q.x,q.y,25*U,true,tilt,tick<happy?'grin':near?'fear':'',tick/rate);
+  dashRing(player,q);
   if(shield||protection>tick){
    ellipse(ctx,q.x,q.y,42*U,42*U,'#4bffbb26');ring(ctx,q.x,q.y,42*U,mint,2.4)
   }
@@ -313,6 +338,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();if(state==='intro')start();keys.add(e.code);pointer=null
  }
  if(e.repeat)return;
+ if(state==='playing'&&e.code.startsWith('Shift'))player.dashPending=true;
  if(e.code==='KeyN')$('music').click();
  if(e.code==='KeyM')$('audio').click();
  if(e.code==='Escape'||e.code==='Space'){
@@ -329,7 +355,12 @@ canvas.addEventListener('pointerdown',e=>{
  if(state!=='playing'||!e.isPrimary)return;
  canvas.setPointerCapture(e.pointerId);
  if(e.pointerType==='mouse')pointer=point(e);
- else{lastTouch=point(e);pointer={...player}}
+ else{
+  lastTouch=point(e);pointer={...player};
+  if(lastTap&&e.timeStamp-lastTap.at<310&&sep(lastTouch,lastTap)<95){
+   player.dashPending=true;lastTap=null
+  }else lastTap={...lastTouch,at:e.timeStamp}
+ }
 });
 canvas.addEventListener('pointermove',e=>{
  if(state!=='playing'||!e.isPrimary)return;

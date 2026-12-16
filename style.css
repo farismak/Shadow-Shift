@@ -89,3 +89,4 @@ nav button{width:33px;height:33px}
 
 .muted{color:#97a3bc}
 @media(max-width:370px){h1{font-size:19px}nav{gap:4px}nav button{width:31px;height:32px}}
+@media(max-width:520px){footer{font-size:11px}#help{gap:3px}}
