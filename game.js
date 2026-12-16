@@ -12,12 +12,31 @@ let W,H,U,bg, state='intro', now=0, previous=0, lag=0, pointer=null, lastTouch=n
 let player, paths=[], pickups=[], particles=[], gems=0, tick=0, protection=0, shield=0, happy=0;
 let noticeEnd=0, best=0, endMessage='', finishTime=0, lastHit=0;
 const rate=60, cycle=3*rate, limit=60*rate;
-try{best=Number(localStorage.getItem('nova-best'))||0}catch{}
-const target=Number(new URL(location.href).searchParams.get('beat'));
-const challenge=target>0&&target<=60;
-if(challenge) $('description').textContent='Friend challenge • Beat '+clock(target)+' seconds!';
-$('overlay').className='intro';
-
+const params=new URL(location.href).searchParams;
+const target=Number(params.get('beat'));
+const modes=['classic','endless'];
+let mode=params.get('mode')==='endless'?'endless':'classic';
+const challenge=target>0&&Number.isFinite(target);
+const isWin=()=>mode==='classic'&&tick===limit;
+const bestKey=()=>mode==='classic'?'nova-best':'nova-endless';
+function home(nextMode){
+ if(state==='playing'||state==='ending')return;
+ state='intro';mode=nextMode;tick=gems=0;paths=[];best=0;
+ try{best=Number(localStorage.getItem(bestKey()))||0}catch{}
+ for(const key of modes){
+  $(key).disabled=false;
+  $(key).setAttribute('aria-pressed',String(mode===key))
+ }
+ $('goal').textContent=mode==='classic'?'SURVIVE 60s':'ENDLESS';
+ $('heading').innerHTML=mode==='classic'?'Survive <em>60s</em>':'Go <em>Endless</em>';
+ $('description').textContent=mode==='classic'?'Dodge the shadows that copy your moves.':'No time limit. How long can you last?';
+ if(challenge&&mode===(params.get('mode')||'classic'))$('description').textContent='Friend challenge • Beat '+clock(target)+' seconds!';
+ $('overlay').className='intro';$('overlay').hidden=false;
+ $('menu').hidden=$('share').hidden=true;
+ $('play').querySelector('span').textContent='Play now';hud()
+}
+for(const key of modes)$(key).onclick=()=>home(key);
+$('menu').onclick=()=>home(mode);
 function ellipse(c,x,y,w,h,color){
  c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fillStyle=color;c.fill();
 }
@@ -152,9 +171,9 @@ function intro(){
 function sound(kind){soundtrack.effect(kind)}
 function hud(){
  $('gems').textContent=number(gems);$('best').textContent=clock(best)+'s';
- $('time').textContent=clock(tick/rate);$('elapsed').style.width=(tick/limit*100)+'%';
+ $('time').textContent=clock(tick/rate);$('elapsed').style.width=((mode==='classic'?tick:tick%limit)/limit*100)+'%';
  $('count').textContent=number(paths.length);
- $('next').textContent=tick===limit?'Complete':'Next in '+((cycle-tick%cycle)/rate).toFixed(1)+'s'
+ $('next').textContent=isWin()?'Complete':'Next in '+((cycle-tick%cycle)/rate).toFixed(1)+'s'
 }
 function notice(msg,seconds=1.2){$('toast').textContent=msg;noticeEnd=now+seconds}
 function burst(p,color,count=16){
@@ -206,14 +225,14 @@ function running(){
  $('overlay').hidden=true;$('toast').textContent='';clearControls();soundtrack.play()
 }
 function start(){
- soundtrack.reset();
+ soundtrack.reset();for(const key of modes)$(key).disabled=true;
  paths=[];particles=[];pickups=[];tick=gems=shield=protection=happy=0;
  player={x:.5,y:.5};resetDash(player);resetRisk(player);slowUntil=0;current=[{x:player.x,y:player.y}];for(let i=0;i<4;i++)spawn('gem');
  running();hud()
 }
 let current=[];
 function panel(title,desc,cta){
- $('overlay').className='';$('overlay').hidden=false;
+ $('menu').hidden=false;$('overlay').className='';$('overlay').hidden=false;
  $('heading').textContent=title;$('description').textContent=desc;
  $('play').querySelector('span').textContent=cta;$('share').hidden=state!=='done';
  $('share').textContent='Challenge a friend ↗';$('toast').textContent='';$('pause').disabled=true;clearControls()
@@ -226,8 +245,8 @@ function finish(win,age){
  soundtrack.stop();state='ending';finishTime=now;$('pause').disabled=true;clearControls();notice('',0);
  endMessage=win?'60 seconds survived!':('Your shadow from '+age+' seconds ago caught you.');
  endMessage+=' • '+player.calls+' close calls • '+(gems+player.calls)*50+' pts';
- if(challenge&&tick/rate>target)endMessage+=' Challenge beaten!';
- if(tick/rate>best){best=tick/rate;try{localStorage.setItem('nova-best',String(best))}catch{}}
+ if(challenge&&mode===(params.get('mode')||'classic')&&tick/rate>target)endMessage+=' Challenge beaten!';
+ if(tick/rate>best){best=tick/rate;try{localStorage.setItem(bestKey(),String(best))}catch{}}
  burst(player,win?goldColor:ice,62);sound(win?'shield':'hit');hud()
 }
 const goldColor='#ffd34a';
@@ -251,10 +270,10 @@ function step(){
  if(!dx&&!dy&&pointer){vx=(pointer.x-player.x)*W;vy=(pointer.y-player.y)*H}
  move(player,vx,vy);
  current.push({x:player.x,y:player.y});tick++;
- if(tick===limit){finish(true);return}
+ if(isWin()){finish(true);return}
  const phase=tick%cycle;
  if(!phase){
-  sound('spawn');paths.push(current);current=[{x:player.x,y:player.y}];
+  sound('spawn');paths.push(current);if(paths.length>32)paths.shift();current=[{x:player.x,y:player.y}];
   if(tick%(15*rate)===0){
    pickups=pickups.filter(p=>p.type!=='shield');spawn('shield');notice('Shield available!')
   }else if(paths.length===1)notice('Your first shadow!',1)
@@ -333,7 +352,7 @@ function frame(ms){
  }
  previous=ms;
  if(state==='ending'&&now-finishTime>.58){
-  state='done';panel(tick===limit?'You survived!':'Caught! '+clock(tick/rate)+'s',endMessage,'Play again')
+  state='done';panel(isWin()?'You survived!':'Caught! '+clock(tick/rate)+'s',endMessage,'Play again')
  }
  if(now>=noticeEnd&&$('toast').textContent)$('toast').textContent='';
  draw();requestAnimationFrame(frame)
@@ -343,7 +362,7 @@ $('pause').onclick=pause;
 $('help').onclick=()=>{pause();$('rules').showModal()};
 $('close').onclick=()=>$('rules').close();
 $('share').onclick=async()=>{
- const url=new URL(location.href);url.searchParams.set('beat',clock(tick/rate));
+ const url=new URL(location.href);url.searchParams.set('mode',mode);url.searchParams.set('beat',clock(tick/rate));
  const text='I survived '+clock(tick/rate)+'s in Shadow Shift. Can you beat me?';
  try{
   if(navigator.share)await navigator.share({title:'Shadow Shift',text,url:url.href});
@@ -393,4 +412,4 @@ canvas.addEventListener('pointermove',e=>{
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
  if(e.pointerType!=='mouse'&&e.isPrimary){lastTouch=null;pointer=null}
 });
-hud();requestAnimationFrame(frame);
+home(mode);requestAnimationFrame(frame);

@@ -12,4 +12,9 @@ start();steps(209);player.dashPending=true;steps(1);
 assert.equal(state,'playing');assert.equal(player.readyAt,509);
 player.dashPending=true;steps(2);assert.equal(player.readyAt,509);
 start();assert.equal(player.readyAt,0);console.log('PASS dash protection and cooldown');
+checkRisk(player,0,48);checkRisk(player,0,56);assert.equal(player.calls,0);
+checkRisk(player,0,80);checkRisk(player,0,90);assert.equal(player.calls,1);assert.ok(slowUntil>now);
+console.log('PASS close-call exit and deduplication');
+pause();home('endless');start();protection=10000;steps(6100);assert.equal(state,'playing');assert.equal(paths.length,32);assert.equal(bestKey(),'nova-endless');pause();home('classic');
+console.log('PASS endless survival, path cap, separate best');
 `,env)

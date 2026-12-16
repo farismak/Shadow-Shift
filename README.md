@@ -48,3 +48,7 @@ For distribution, serve the static files over HTTPS. Challenge links contain a t
 **audio.js** plays a synthesized adaptation of the opening of Edvard Grieg’s *In the Hall of the Mountain King* from [Peer Gynt Suite No. 1, Op. 46, movement IV (1888)](https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard)). It repeats and accelerates with the run. No external recording is used. Music and sound effects have separate mute controls.
 
 Run `node test.cjs` for a dependency-free simulation smoke test. The test uses a mock canvas. Verify rendering, audio and input in a browser too.
+
+## Modes
+
+Choose **Classic** for a 60-second run or **Endless** for survival with a separate best time. Endless keeps the latest 32 paths to bound memory. Select Menu while paused or after a run to change modes.

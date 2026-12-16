@@ -90,3 +90,20 @@ nav button{width:33px;height:33px}
 .muted{color:#97a3bc}
 @media(max-width:370px){h1{font-size:19px}nav{gap:4px}nav button{width:31px;height:32px}}
 @media(max-width:520px){footer{font-size:11px}#help{gap:3px}}
+
+#modes,.actions{display:flex;align-items:center;justify-content:center}
+#modes{padding:4px;background:#070d24aa;border:1px solid #a4baff28;border-radius:16px;gap:3px}
+#modes button{border-radius:12px;color:var(--sub);font-size:14px;padding:7px 15px}
+#modes button[aria-pressed=true]{color:var(--ice);background:#1b3f57}
+.actions{gap:24px;margin-top:3.5cqh}
+#share{margin:0}
+#menu{color:#d0dcf5}
+@media(max-width:850px) and (min-height:561px){
+ header{flex-wrap:wrap;row-gap:8px}
+ #modes{order:3;flex-basis:100%;padding:3px}
+ #modes button{flex:1;font-size:13px;padding:6px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ header{position:static}#modes button{font-size:12px;padding:4px 10px}
+ #arena{height:calc(100dvh - 119px)}.actions{margin-top:10px}
+}
